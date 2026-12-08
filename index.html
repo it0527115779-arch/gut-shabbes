@@ -788,7 +788,7 @@ V.home=()=>{
 };
 function onboarding(){return `<div class="ph"><div><h1>ברוכים הבאים לגוט שאבעס</h1><p>המערכת ריקה. שלושה צעדים והעסק רץ.</p></div></div>
  <div class="grid g3">${[['users','מוסיפים ספקים','כרטיס לכל ספק עם פרטי קשר ותנאי תשלום.','newSupplier','ספק חדש'],['box','מקימים מוצרים','שם, ברקוד, קטגוריה, ספק, מחיר קנייה ומכירה.','newProduct','מוצר חדש'],['truck','קולטים מלאי פתיחה','קליטה ראשונה מכל ספק מעדכנת את המלאי.','newReceipt','קליטת סחורה']].map(x=>`<section class="card"><span class="bd wn" style="padding:8px">${ic(x[0])}</span><h2 style="margin:12px 0 6px">${x[1]}</h2><p class="mu" style="margin:0 0 14px">${x[2]}</p><button class="btn pri" data-act="${x[3]}">${ic('plus')}${x[4]}</button></section>`).join('')}</div>
- ${me.mgr?`<section class="card" style="margin-top:14px"><div class="fx"><div class="grow"><h2>רוצים לראות איך זה נראה עם נתונים?</h2><p class="mu" style="margin:4px 0 0">טוען חודש של נתוני דוגמה: 5 ספקים, 31 מוצרים, קליטות, מכירות, החזרות ופחת. אפשר למחוק אותם במסך מערכת וגיבוי.</p></div><button class="btn gold" data-act="loadDemo">טעינת נתוני דוגמה</button></div></section>`:''}`}
+ `}
 AFTER.home=enter=>{const box=$('#chS');if(!box)return;const svg=$('svg',box),tip=$('.tip',box);
  const days=[];for(let i=29;i>=0;i--){const d=addDays(today(),-i);const x=DAY[d]||{rev:0,cogs:0,n:0};days.push({d,rev:x.rev,gp:x.rev-x.cogs,n:x.n})}
  const draw=()=>{const W=box.clientWidth,H=box.clientHeight;if(!W)return;const L=46,Rr=8,T=22,B=28,iw=W-L-Rr,ih=H-T-B;const mx=Math.max(100,...days.map(d=>d.rev));const step=mx>4000?2000:mx>2000?1000:mx>800?500:200;const top=Math.ceil(mx/step)*step;const y=v=>T+ih-(v/top)*ih;const bw=iw/days.length;
@@ -851,7 +851,7 @@ function posHist(tabs){const d=U.pos.hd;const ss=list('sales').filter(s=>dOf(s.t
  <section class="card"><div class="bar"><label class="fx">תאריך <input type="date" class="inp" id="hd" data-bind="pos.hd" value="${esc(d)}" style="width:auto"></label><button class="btn sm ghost" data-act="set" data-k="pos.hd" data-v="${today()}">היום</button></div>
  ${ss.length?tw(`<table class="t stack"><thead><tr><th>שעה</th><th>מס׳</th><th>פריטים</th><th>תשלום</th><th>קופאי</th><th class="n">סכום</th><th>סטטוס</th></tr></thead><tbody>${ss.map(s=>{const rt=list('creturns').filter(c=>c.sale===s.id);return `<tr class="ck ${s.status==='cancelled'?'x':''}" data-act="open" data-k="sale" data-id="${esc(s.id)}"><td class="m">${ftime(s.ts)}</td><td class="m">#${esc(s.no||'')}</td><td>${(s.lines||[]).map(l=>esc(P(l.p).name)+(l.qty>1?` ×${fq(l.qty)}`:'')).join(', ')}</td><td>${esc(s.pay||'')}</td><td>${esc(nameOf(s.by))}</td><td class="n">${money(s.total)}</td><td>${s.status==='cancelled'?'<span class="bd bad">בוטלה</span>':rt.length?'<span class="bd bl">הוחזר חלקית</span>':'<span class="bd ok">הושלמה</span>'}</td></tr>`}).join('')}</tbody></table>`):empty('אין מכירות בתאריך הזה','')}</section>`}
 AFTER.pos=()=>{const s=$('#scan');if(s&&!M&&!DR&&matchMedia('(pointer:fine)').matches&&document.activeElement===document.body)s.focus({preventScroll:true})};
-function addToCart(pid,qty=1){const p=D.products.get(pid);if(!p)return;const s=ST[pid];const c=U.pos.cart;let l=c.find(x=>x.p===pid);const inC=l?l.qty:0;
+function addToCart(pid,qty=1){const p=D.products.get(pid);if(!p)return;if(!(num(p.price)>0)){toast(`ל${p.name} אין עדיין מחיר מכירה. עדכנו אותו במסך מלאי.`,'err');return}const s=ST[pid];const c=U.pos.cart;let l=c.find(x=>x.p===pid);const inC=l?l.qty:0;
  if(s.qty-inC<qty){toast(`אין מספיק במלאי: ${p.name} (נשארו ${fq(Math.max(0,s.qty-inC))})`,'err');return false}
  if(l)l.qty=R2(l.qty+qty);else{l={p:pid,qty,price:num(p.price),dp:''};c.push(l)}
  renderView(false);const i=c.indexOf(l);const el=$(`.cl[data-i="${i}"]`);if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');if(matchMedia('(min-width:901px)').matches)el.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}return true}
@@ -1041,15 +1041,15 @@ function ask(o){return new Promise(res=>{const el=$('#ask');el.innerHTML=`<div c
  el.onclick=e=>{if(e.target.closest('[data-y]'))yes();else if(e.target.closest('[data-x]'))done(false)};el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();yes()}if(e.key==='Escape'){e.stopPropagation();done(false)}}})}
 
 /* --- product --- */
-function productForm(id){const p=id?D.products.get(id):null;const st=p?Object.assign({},p):{name:'',barcode:'',cat:CATS[0][0],sup:'',cost:'',price:'',min:'5',shelf:'',unit:'יח׳'};
- modal({title:p?'עריכת מוצר':'מוצר חדש',st,body:s=>{const mg=num(s.price)?(num(s.price)-num(s.cost))/num(s.price)*100:0;return `<div class="fg">${fl('שם המוצר',inp('f-name',s.name,'data-f="name" autocomplete="off"'),1)}${fl('ברקוד','<div class="fx" style="gap:8px;flex-wrap:nowrap">'+inp('f-bc',s.barcode,'data-f="barcode" inputmode="numeric" autocomplete="off" placeholder="סרקו או הקלידו"')+camBtn('f-bc')+'</div>')}</div>
+function productForm(id){const p=id?D.products.get(id):null;const st=p?Object.assign({},p):{name:'',barcode:'',sku:'',cat:CATS[0][0],sup:'',cost:'',price:'',min:'5',shelf:'',unit:'יח׳'};
+ modal({title:p?'עריכת מוצר':'מוצר חדש',st,body:s=>{const mg=num(s.price)?(num(s.price)-num(s.cost))/num(s.price)*100:0;return `<div class="fg">${fl('שם המוצר',inp('f-name',s.name,'data-f="name" autocomplete="off"'),1)}${fl('ברקוד','<div class="fx" style="gap:8px;flex-wrap:nowrap">'+inp('f-bc',s.barcode,'data-f="barcode" inputmode="numeric" autocomplete="off" placeholder="סרקו או הקלידו"')+camBtn('f-bc')+'</div>')}${fl('מק״ט ספק',inp('f-sku',s.sku||'','data-f="sku" autocomplete="off" placeholder="המק״ט שמופיע בחשבונית"'))}</div>
   <div class="fg">${fl('קטגוריה',sel('f-cat',CATS.map(c=>c[0]),s.cat,'data-f="cat"'),1)}${fl('ספק',sel('f-sup',supOpts(),s.sup,'data-f="sup"'),1)}</div>
   <div class="fg">${fl('מחיר קנייה ₪',inp('f-cost',s.cost,'data-f="cost" inputmode="decimal"'),1)}${fl('מחיר מכירה ₪',inp('f-price',s.price,'data-f="price" inputmode="decimal"'),1)}${fl('רווח',`<div class="inp" style="display:flex;align-items:center;background:var(--soft)">${money(num(s.price)-num(s.cost))} · ${pct(mg)}</div>`)}</div>
   <div class="fg">${fl('מלאי מינימום',inp('f-min',s.min,'data-f="min" inputmode="decimal"'))}${fl('ימי מדף (לחישוב תפוגה)',inp('f-shelf',s.shelf,'data-f="shelf" inputmode="numeric"'))}${fl('יחידת מידה',sel('f-unit',['יח׳','קופסה','מגש','אריזה','שקית','בקבוק','צנצנת','ק״ג'],s.unit,'data-f="unit"'))}</div>
   ${p?'<p class="note">שינוי מחיר נרשם ביומן הפעולות. כמות במלאי משתנה רק דרך קליטה, מכירה, החזרה, פחת או ספירה.</p>':'<p class="note">המלאי מתחיל מאפס. כדי להכניס מלאי פתיחה, בצעו קליטת סחורה.</p>'}`},
   submit:async s=>{if(!s.name.trim())return 'חסר שם מוצר';if(!s.sup)return 'בחרו ספק';if(num(s.price)<=0)return 'חסר מחיר מכירה';
    if(s.barcode&&list('products').some(x=>x.id!==id&&String(x.barcode)===String(s.barcode).trim()))return 'הברקוד כבר קיים במוצר אחר';
-   const o={name:s.name.trim(),barcode:String(s.barcode||'').trim(),cat:s.cat,sup:s.sup,cost:num(s.cost),price:num(s.price),min:num(s.min),shelf:num(s.shelf),unit:s.unit,active:true,created:p?p.created:Date.now(),by:p?p.by:me.id,upd:Date.now()};
+   const o={name:s.name.trim(),barcode:String(s.barcode||'').trim(),sku:String(s.sku||'').trim(),cat:s.cat,sup:s.sup,cost:num(s.cost),price:num(s.price),min:num(s.min),shelf:num(s.shelf),unit:s.unit,active:true,created:p?p.created:Date.now(),by:p?p.by:me.id,upd:Date.now()};
    const nid=id||uid();await put('products',nid,o);
    if(p){const ch=[];if(num(p.cost)!==o.cost)ch.push(`מחיר קנייה ${mtxt(p.cost)} ← ${mtxt(o.cost)}`);if(num(p.price)!==o.price)ch.push(`מחיר מכירה ${mtxt(p.price)} ← ${mtxt(o.price)}`);if(p.name!==o.name)ch.push(`שם: ${p.name} ← ${o.name}`);if(p.sup!==o.sup)ch.push(`ספק: ${S(p.sup).name} ← ${S(o.sup).name}`);if(String(p.barcode)!==o.barcode)ch.push('ברקוד עודכן');if(num(p.min)!==o.min)ch.push(`מינימום ${fq(p.min)} ← ${fq(o.min)}`);if(ch.length)logAct('product',`${o.name}: ${ch.join(' · ')}`,'products/'+nid)}
    else logAct('product',`מוצר חדש: ${o.name} · ${mtxt(o.price)}`,'products/'+nid);
@@ -1185,27 +1185,39 @@ function scanZone(s,read){return `<div class="docscan">${s.scans.length?`<div cl
 const canRead=()=>!!(SAMPLE&&SAMPLE_IMG);
 async function readDoc(file,st){const img=await shrink(file,1600,.85);
  const sups=list('suppliers').map(x=>`${x.id} = ${x.name}${x.vat?' (VAT '+x.vat+')':''}${x.phone?' tel '+x.phone:''}`).join('\n');
- const ps=prods().filter(p=>!st.sup||p.sup===st.sup).map(p=>`${p.id} = ${p.name} | barcode ${p.barcode||'-'} | supplier ${p.sup} | last cost ${p.cost}`).join('\n');
+ const ps=prods().filter(p=>!st.sup||p.sup===st.sup).map(p=>`${p.id} = ${p.name} | sku ${p.sku||'-'} | barcode ${p.barcode||'-'} | supplier ${p.sup} | last cost ${p.cost}`).join('\n');
  const prompt=`The image is a supplier delivery note or invoice (Hebrew, Israel) received by a food shop. Read it and reply with ONLY a JSON object:
-{"supplier":"<id from the supplier list, or empty>","supplierName":"<supplier name as printed>","docType":"תעודת משלוח" | "חשבונית" | "חשבונית מס קבלה","docNumber":"<document number>","date":"YYYY-MM-DD","lines":[{"product":"<id from the product list, or empty>","name":"<item name as printed>","qty":<units received>,"unitCost":<price per unit before VAT, 0 if not shown>}],"total":<total before VAT, or 0>}
-Match each printed line to the product list by name or barcode even when the wording differs slightly. Never invent lines. Use "" or 0 for anything unreadable.
+{"supplier":"<id from the supplier list, or empty>","supplierName":"<supplier business name as printed>","supplierVat":"<supplier ח.פ./עוסק מורשה number, digits only>","supplierPhone":"<supplier phone>","supplierAddress":"<supplier address>","docType":"תעודת משלוח" | "חשבונית" | "חשבונית מס קבלה","docNumber":"<document number>","date":"YYYY-MM-DD","lines":[{"product":"<id from the product list, or empty>","name":"<item name as printed>","sku":"<supplier item code / מק״ט as printed>","barcode":"<barcode digits if printed>","qty":<total single units received: if the line is in cartons/packs (e.g. 3 קרטונים × 12 יח׳) multiply to get units; if weight in kg give the kg amount>,"unitCost":<price per unit before VAT, 0 if not shown>,"category":"<one of: ${CATS.map(c=>c[0]).join(' | ')}>"}],"total":<total before VAT, or 0>}
+Match each printed line to the product list by sku, barcode or name even when the wording differs slightly. The supplier is the business that issued the document, not the shop receiving it. Read the quantity column carefully for every line; if a line shows both ordered and supplied quantities, use the supplied one. Never invent lines. Use "" or 0 for anything unreadable.
 Suppliers:
 ${sups}
 Products:
 ${ps}`;
  return await SAMPLE.json(prompt,{images:[img]})}
-function applyDoc(st,r){const notes=[];if(!r||typeof r!=='object')return 'לא זוהו פרטים במסמך';
- const sid=String(r.supplier||'');if(D.suppliers.has(sid)){if(!st.sup){st.sup=sid;st.lines=[]}else if(st.sup!==sid)notes.push(`במסמך מופיע ספק אחר: ${S(sid).name}`)}else if(!st.sup&&r.supplierName)notes.push(`הספק "${String(r.supplierName).slice(0,40)}" לא נמצא ברשימת הספקים`);
+async function applyDoc(st,r){const notes=[];if(!r||typeof r!=='object')return 'לא זוהו פרטים במסמך';
+ const dg=x=>String(x||'').replace(/\D/g,''),nm=x=>String(x||'').replace(/["'״׳\s\-.,()]/g,'').toLowerCase();
+ let sid=String(r.supplier||'');if(!D.suppliers.has(sid)){const v=dg(r.supplierVat),n=nm(r.supplierName);const f=list('suppliers').find(x=>(v.length>=8&&dg(x.vat)===v)||(n&&nm(x.name)===n));sid=f?f.id:''}
+ if(!sid&&!st.sup&&String(r.supplierName||'').trim()){sid=uid();const o={name:String(r.supplierName).trim().slice(0,60),phone:String(r.supplierPhone||'').slice(0,30),contact:'',email:'',address:String(r.supplierAddress||'').slice(0,100),desc:'',terms:'שוטף + 30',vat:dg(r.supplierVat).slice(0,12),notes:'נוצר אוטומטית מסריקת מסמך',created:Date.now(),by:me.id,auto:true};await put('suppliers',sid,o);logAct('supplier','ספק חדש מסריקה: '+o.name,'suppliers/'+sid);notes.push(`נפתח ספק חדש: ${o.name}`)}
+ if(sid){if(!st.sup){st.sup=sid;st.lines=[]}else if(st.sup!==sid)notes.push(`במסמך מופיע ספק אחר: ${S(sid).name}`)}
  if(['תעודת משלוח','חשבונית','חשבונית מס קבלה'].includes(r.docType))st.docType=r.docType;
  if(r.docNumber&&!String(st.doc).trim())st.doc=String(r.docNumber).replace(/[^\w\-\/]/g,'').slice(0,30);
  if(/^\d{4}-\d{2}-\d{2}$/.test(String(r.date||''))&&r.date<=today()&&r.date>=addDays(today(),-90))st.date=r.date;
- const miss=[];let n=0;st.lines=(st.lines||[]).filter(x=>x.p||num(x.qty));
- for(const l of Array.isArray(r.lines)?r.lines.slice(0,80):[]){const pid=String(l.product||''),p=D.products.get(pid),q=num(l.qty);
-  if(!p||(st.sup&&p.sup!==st.sup)){if(l.name)miss.push(String(l.name).slice(0,50)+(q?' × '+fq(q):''));continue}n++;
-  const cost=num(l.unitCost)>0?String(R2(num(l.unitCost))):String(p.cost);const ex=st.lines.find(x=>x.p===pid);
+ const miss=[],made=[];let n=0;st.lines=(st.lines||[]).filter(x=>x.p||num(x.qty));
+ for(const l of Array.isArray(r.lines)?r.lines.slice(0,80):[]){const q=num(l.qty),sku=String(l.sku||'').trim().slice(0,30),bc=dg(l.barcode).slice(0,20);
+  const mine=prods().filter(p=>!st.sup||p.sup===st.sup);
+  let p=(sku&&mine.find(x=>String(x.sku||'')===sku))||(bc.length>=6&&mine.find(x=>String(x.barcode||'')===bc))||null;
+  if(!p){const c=D.products.get(String(l.product||''));if(c&&(!st.sup||c.sup===st.sup))p=c}
+  if(!p&&l.name){const k=nm(l.name);p=mine.find(x=>nm(x.name)===k)||null}
+  if(!p&&st.sup&&String(l.name||'').trim()){const pid=uid();const cat=CATS.some(c=>c[0]===l.category)?l.category:CATS[CATS.length-1][0];
+   const o={name:String(l.name).trim().slice(0,60),barcode:bc.length>=6&&!list('products').some(x=>String(x.barcode)===bc)?bc:'',sku,cat,sup:st.sup,cost:R2(num(l.unitCost)),price:0,min:5,shelf:0,unit:'יח׳',active:true,created:Date.now(),by:me.id,upd:Date.now(),auto:true};
+   await put('products',pid,o);logAct('product','מוצר חדש מסריקה: '+o.name+(sku?' · מק״ט '+sku:''),'products/'+pid);made.push(o.name);p=Object.assign({id:pid},o)}
+  if(!p){if(l.name)miss.push(String(l.name).slice(0,50)+(q?' × '+fq(q):''));continue}
+  if(sku&&!p.sku&&D.products.get(p.id)){await put('products',p.id,Object.assign({},D.products.get(p.id),{sku}))}
+  n++;const pid=p.id;const cost=num(l.unitCost)>0?String(R2(num(l.unitCost))):String(p.cost);const ex=st.lines.find(x=>x.p===pid);
   if(ex){if(q)ex.qty=String(q);if(num(l.unitCost)>0)ex.cost=cost}else st.lines.push({p:pid,qty:String(q||1),ordered:null,cost,exp:p.shelf?addDays(st.date,num(p.shelf)):''})}
  if(!st.lines.length)st.lines.push({p:'',qty:'',ordered:null,cost:'',exp:''});
- st.miss=miss;st.docTotal=num(r.total);st.scanMsg=n?`זוהו ${n} שורות מהמסמך. עברו על הכמויות והמחירים לפני האישור.`:'המסמך נשמר, אבל לא זוהו בו שורות של מוצרים מהמערכת.';st.notes=notes;return ''}
+ if(made.length)notes.push(`נפתחו ${made.length} מוצרים חדשים: ${made.slice(0,8).join(' · ')}${made.length>8?' ועוד':''}. חסר להם מחיר מכירה, עדכנו במסך מלאי לפני שמוכרים בקופה.`);
+ st.miss=miss;st.docTotal=num(r.total);st.scanMsg=n?`זוהו ${n} שורות מהמסמך. עברו על הכמויות והמחירים לפני האישור.`:'המסמך נשמר, אבל לא זוהו בו שורות של מוצרים.';st.notes=notes;return ''}
 const HAS_BD='BarcodeDetector' in window;const CAM_OK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
 function camBtn(id,cls){return (HAS_BD&&CAM_OK)?`<button type="button" class="cambtn ${cls||''}" data-act="camCode" data-for="${id}" aria-label="סריקת ברקוד במצלמה" title="סריקת ברקוד במצלמה">${ic('camera')}</button>`:''}
 let CAM=null;
@@ -1241,7 +1253,7 @@ async function handleScan(file,el){if(!file)return;
  if(!M||!M.st.scans)return;const st=M.st;const isImg=/^image\//.test(file.type||'');const r={u:URL.createObjectURL(file),t:isImg?'img':'pdf',pending:true};st.scans.push(r);
  const read=M.read&&canRead()&&isImg;st.reading=read;st.scanMsg='';mrender();
  const pStore=storeScan(file).then(ref=>{Object.assign(r,ref,{pending:false})}).catch(e=>{r.err=1;r.pending=false;st.scanMsg=e.message||'שמירת הצילום נכשלה';toast(st.scanMsg,'err')});
- if(read){try{const res=await readDoc(file,st);const er=applyDoc(st,res);if(er)st.scanMsg=er}catch(e){if(e&&['not_granted','images_unavailable','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e.code))SAMPLE_IMG=false;st.scanMsg=e&&e.code==='rate_limited'?'יותר מדי סריקות ברצף. נסו שוב בעוד דקה, או מלאו ידנית.':'לא הצלחנו לקרוא את המסמך אוטומטית. הצילום נשמר, מלאו את הפרטים ידנית.'}st.reading=false}
+ if(read){try{const res=await readDoc(file,st);const er=await applyDoc(st,res);if(er)st.scanMsg=er}catch(e){if(e&&['not_granted','images_unavailable','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e.code))SAMPLE_IMG=false;st.scanMsg=e&&e.code==='rate_limited'?'יותר מדי סריקות ברצף. נסו שוב בעוד דקה, או מלאו ידנית.':'לא הצלחנו לקרוא את המסמך אוטומטית. הצילום נשמר, מלאו את הפרטים ידנית.'}st.reading=false}
  await pStore;if(M&&M.st===st)mrender()}
 
 /* ================= export / backup ================= */
@@ -1275,7 +1287,6 @@ async function restore(obj,label){if(!obj||!obj.data||obj.app!=='gut-shabbat'){t
  const ops=[];for(const c of DATA_COLS){const tgt=obj.data[c]||{};for(const [id,d] of Object.entries(tgt))if(JSON.stringify(D[c].get(id))!==JSON.stringify(d))ops.push(['set',c,id,d]);for(const id of [...D[c].keys()])if(!(id in tgt))ops.push(['del',c,id])}
  if(!ops.length){toast('הנתונים כבר זהים לגיבוי');return}if(await writeAll(ops,'משחזר נתונים')){await logAct('system','שחזור נתונים מגיבוי: '+label);toast('השחזור הושלם')}}
 async function restoreBk(id){const b=D.backups.get(id);if(!b)return;try{let js='';for(let i=0;i<b.chunks;i++){const d=await DB.collection('bchunks').doc(id+'-'+i).get();if(!d.exists)throw 0;js+=d.data().d}await restore(JSON.parse(js),fdate(b.date)+' '+ftime(b.ts))}catch(e){toast('קריאת הגיבוי נכשלה','err')}}
-async function loadDemo(){const O=makeSeed(Date.now());const ops=[];for(const [c,docs] of Object.entries(O))for(const [id,d] of Object.entries(docs))if(!D[c].has(id))ops.push(['set',c,id,d]);if(await writeAll(ops,'טוען נתוני דוגמה'))toast('נתוני הדוגמה נטענו')}
 async function clearDemo(){const ops=[];for(const c of DATA_COLS)for(const [id,d] of D[c])if(String(d.by||'').startsWith('demo-'))ops.push(['del',c,id]);
  if(await ask({title:'מחיקת נתוני הדוגמה',text:`${ops.length} רשומות שנוצרו כדוגמה יימחקו. רשומות שאתם יצרתם יישארו. מוצרים וספקים מהדוגמה יימחקו גם הם.`,ok:'מחיקה',danger:1})===false)return;
  if(await writeAll(ops,'מוחק נתוני דוגמה')){await logAct('system','נתוני הדוגמה נמחקו');toast('נתוני הדוגמה נמחקו')}}
@@ -1315,7 +1326,7 @@ const ACT={
  role:el=>{me.mgr=el.dataset.v==='1';renderNav();renderView(false)},
  exportJson:()=>saveFile(`גוט-שאבעס-גיבוי-${today()}.json`,JSON.stringify(snap())),
  backupNow:async()=>{try{toast('שומר גיבוי…');await saveBackup('ידני');toast('הגיבוי נשמר בענן')}catch(e){toast('הגיבוי נכשל','err')}},
- restoreBk:el=>restoreBk(el.dataset.id),loadDemo,clearDemo,
+ restoreBk:el=>restoreBk(el.dataset.id),clearDemo,
  copy:el=>copyText(el.dataset.t),
  scanDoc:()=>{receiptForm({});camDoc()},
  camDoc:()=>camDoc(),
@@ -1347,9 +1358,9 @@ document.addEventListener('click',e=>{if(!e.target.closest('.gs'))$('#gres').cla
 
 /* ================= boot ================= */
 function startDemo(why){mode='demo';let data=null;try{data=JSON.parse(localStorage.getItem('gs-demo-v1')||'null')}catch(e){}
- if(!data||!data.products)data=makeSeed(Date.now());for(const c of DATA_COLS){D[c]=new Map(Object.entries(data[c]||{}))}
- me.id='demo-avi';me.mgr=true;setSync('wait','מצב הדגמה מקומי');
- $('#banner').innerHTML=`<div class="banner">${ic('alert')}<span>${why==='noconn'?'אין חיבור לענן כרגע. ':''}מצב הדגמה: השינויים נשמרים רק במכשיר הזה.</span></div>`;
+ if(!data)data={};for(const c of DATA_COLS){D[c]=new Map(Object.entries(data[c]||{}))}
+ me.id='local';me.mgr=true;setSync('wait','שמירה מקומית');
+ $('#banner').innerHTML=`<div class="banner">${ic('alert')}<span>${why==='noconn'?'אין חיבור לענן כרגע. ':''}השינויים נשמרים רק במכשיר הזה.</span></div>`;
  saveLocal();ready=true;dirty=true;route();renderNav();renderView(true)}
 async function resolveNames(){if(!USER||!USER.profiles)return;const ids=new Set();for(const c of DATA_COLS)for(const [,d] of D[c]){if(d.by&&!String(d.by).startsWith('demo-'))ids.add(d.by);if(d.cancelBy)ids.add(d.cancelBy)}const need=[...ids].filter(i=>!NAMES[i]);if(!need.length)return;
  try{for(let i=0;i<need.length;i+=64){const ps=await USER.profiles(need.slice(i,i+64));for(const [id,p] of Object.entries(ps||{}))if(p&&p.name)NAMES[id]=p.name}schedule()}catch(e){}}
